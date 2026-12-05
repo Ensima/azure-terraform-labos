@@ -1,12 +1,17 @@
 """Classe les offres collectées : pertinence cloud/infra, alternance, type d'employeur.
 
-Usage : python3 -I analyze.py <offers_raw.json> <out.json>
+Les offres publiées par des écoles (recrutement d'étudiants déguisé en offre d'emploi) sont bloquées :
+elles sont retirées de <out.json> et de l'affichage, et rangées à part dans <out>_ecoles_bloquees.json.
+
+Usage : python3 -I analyze.py <offers_raw.json> <out.json> [--avec-ecoles]
 """
 import json
 import re
 import sys
 
-offers = json.load(open(sys.argv[1], encoding="utf-8"))
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+WITH_SCHOOLS = "--avec-ecoles" in sys.argv
+offers = json.load(open(args[0], encoding="utf-8"))
 
 TECH = re.compile(
     r"(?<!saint[- ])(?<!st[- ])\bcloud|devops|devsecops|\bsre\b|site reliability|platform|azure|\baws\b|\bgcp\b|"
@@ -15,16 +20,35 @@ TECH = re.compile(
     r"administrateur",
     re.I,
 )
-NOT_TECH = re.compile(r"[ée]nergie|commercial|marketing|rh\b|ressources humaines|comptab|assistant|qualit[ée] \(|"
+NOT_TECH = re.compile(r"[ée]nergie|commercial|marketing|community|rh\b|ressources humaines|comptab|assistant|qualit[ée] \(|"
                       r"maintenance industrielle|[ée]lectrique|fluides|radiocommunication|embarqu|b[aâ]timent|g[ée]nie climatique|electricien|électricien|cvc|plomb", re.I)
 ALT = re.compile(r"alternan|apprenti|apprenticeship|work[- ]study|contrat pro", re.I)
 
-SCHOOLS = re.compile(
-    r"aurlom|groupe igf|institut f2i|ief2i|redsup|aivancity|studi|iscod|iffp|nexa|\bcfa\b|futurae|efht|ynov|sup de vinci|aston|"
-    r"esgi|ipssi|openclassrooms|digital school|business school|[ée]cole|formation|campus|academy|acad[ée]mie|"
-    r"pour (notre|son|ses) entreprise[s]? partenaire|nos entreprises partenaires|recherche pour (son|l'un de ses) (client|partenaire)",
+# Écoles et organismes de formation qui publient des « offres » pour recruter des étudiants.
+SCHOOL_NAMES = re.compile(
+    r"aurlom|groupe igf|institut f2i|ief2i|redsup|aivancity|studi|iscod|iffp|nexa|\bcfa\b|futurae|efht|ynov|sup de vinci|"
+    r"\baston\b|esgi|ipssi|openclassrooms|neogest|mbway|inted|ducretet|terrade|\bistf\b|\bcfcr\b|the bridge|gotolearn|"
+    r"livecampus|\beemi\b|\bessin\b|\bpmn\b|hitema|guardia|digital school|business school|[ée]cole|formation|campus|"
+    r"academy|acad[ée]mie|education|[ée]ducation|school|learning",
     re.I,
 )
+# Formulations typiques d'une école qui recrute « pour une entreprise partenaire ».
+SCHOOL_PHRASES = re.compile(
+    r"(pour|de) (notre|son|ses|l'une? de (nos|ses)) (entreprises?|clients?) partenaires?|nos entreprises partenaires|"
+    r"recherche pour (son|l'un de ses|un de ses) (client|partenaire)|entreprise partenaire|frais de (dossier|scolarit[ée])|"
+    r"candidature (à|a) (la|notre) formation|int[ée]grer (notre|la) formation",
+    re.I,
+)
+# Diplôme ou titre de formation dans l'intitulé de l'offre.
+SCHOOL_TITLE = re.compile(r"\bbts\b|\bbac ?\+ ?\d|mast[èe]re|\brncp\b|bachelor|contrat d'apprentissage avec", re.I)
+
+
+def is_school(o):
+    return bool(
+        SCHOOL_NAMES.search(o.get("company", ""))
+        or SCHOOL_PHRASES.search(o.get("title", "") + " " + o.get("desc", ""))
+        or SCHOOL_TITLE.search(o.get("title", ""))
+    )
 
 BIG = {
     "AXA": r"\baxa\b", "BNP Paribas": r"bnp", "Société Générale": r"soci[ée]t[ée] g[ée]n[ée]rale", "Crédit Agricole": r"cr[ée]dit agricole|ca-gip|lcl\b",
@@ -46,6 +70,7 @@ BIG = {
     "Ubisoft": r"ubisoft", "Publicis": r"publicis", "ENI": r"\beni\b", "Action Logement": r"action logement",
     "Vygon": r"vygon", "ADR Alcen": r"alcen", "Disneyland Paris": r"disney",
 }
+VENDORS = {"Microsoft", "Google", "Amazon / AWS", "IBM", "OVHcloud"}
 TIER = {"AXA": "S", "VINCI": "S", "Generali": "S", "Thales": "A", "Société Générale": "A", "Devoteam": "A",
         "Capgemini": "A", "BNP Paribas": "A", "Schneider Electric": "B", "Safran": "B", "Orange": "B", "Bouygues": "B"}
 
@@ -59,14 +84,23 @@ for o in offers:
         alt = bool(ALT.search(t))
     if re.search(r"\bstage\b|internship|stagiaire", t, re.I) and not ALT.search(t):
         alt = False
-    big = [name for name, rx in BIG.items() if re.search(rx, blob, re.I)]
-    school = bool(SCHOOLS.search(o.get("company", "") + " " + o.get("desc", "")[:300])) and not big
+    # Les éditeurs (Microsoft, Google…) apparaissent souvent comme technologie dans l'intitulé :
+    # pour eux, on ne regarde que le nom de l'employeur.
+    big = [name for name, rx in BIG.items()
+           if re.search(rx, o.get("company", "") if name in VENDORS else blob, re.I)]
+    school = is_school(o) and not big
     o.update({"tech": tech, "alternance": alt, "big": big, "school": school,
               "tier": min((TIER.get(b, "Z") for b in big), default="")})
     res.append(o)
 
-json.dump(res, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-sel = [o for o in res if o["tech"] and o["alternance"]]
-print("tech+alternance:", len(sel), "| grands groupes:", sum(1 for o in sel if o["big"]), "| écoles:", sum(1 for o in sel if o["school"]))
+schools = [o for o in res if o["school"]]
+kept = res if WITH_SCHOOLS else [o for o in res if not o["school"]]
+json.dump(kept, open(args[1], "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+blocked_path = re.sub(r"\.json$", "", args[1]) + "_ecoles_bloquees.json"
+json.dump(schools, open(blocked_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+sel = [o for o in kept if o["tech"] and o["alternance"]]
+print(f"Offres d'écoles bloquées : {len(schools)} (détail dans {blocked_path})")
+print("tech+alternance:", len(sel), "| grands groupes:", sum(1 for o in sel if o["big"]))
 for o in sorted(sel, key=lambda o: (not o["big"], o["school"], o["tier"] or "Z")):
     print(f"{'+'.join(o['big']) or ('ÉCOLE' if o['school'] else '-'):25.25} | {o['title'][:70]:70} | {o['company'][:22]:22} | {o['location'][:22]:22} | {o['date'][:22]} | {o['source']}")

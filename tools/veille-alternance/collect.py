@@ -46,6 +46,7 @@ HW_KEYWORDS = [
     "terraform", "kubernetes", "sre", "infrastructure cloud", "cloud ops",
     "ingénieur infrastructure", "ingénieur système", "platform engineer", "finops",
     "sécurité cloud", "ingénieur de production", "administrateur systèmes et réseaux",
+    "administrateur cloud", "cloud", "cybersécurité", "microsoft 365",
 ]
 
 
@@ -88,6 +89,7 @@ FT_KEYWORDS = [
     "alternance infrastructure", "alternance kubernetes", "alternance terraform",
     "alternance sre", "apprentissage cloud", "apprentissage devops", "alternance cloud computing",
     "alternance ingenieur systeme", "alternance finops", "alternance ingenieur production",
+    "alternance administrateur cloud", "alternance cybersecurite",
 ]
 
 
