@@ -12,6 +12,11 @@ SCOPES = [
     "DeviceManagementConfiguration.ReadWrite.All", "DeviceManagementApps.ReadWrite.All",
     "DeviceManagementServiceConfig.ReadWrite.All", "DeviceManagementManagedDevices.ReadWrite.All",
     "DeviceManagementRBAC.ReadWrite.All", "Organization.Read.All",
+    "RoleManagement.ReadWrite.Directory",       # rôles admin (break-glass, admin Intune)
+    "Policy.ReadWrite.MobilityManagement",      # inscription automatique MDM
+    "Policy.ReadWrite.DeviceConfiguration",     # LAPS et admins locaux côté Entra
+    "DeviceManagementScripts.ReadWrite.All",    # scripts PowerShell et custom compliance
+    "Application.ReadWrite.All",                # service principal Intune Provisioning Client
 ]
 CACHE = os.environ.get("LAB_TOKEN_CACHE", os.path.expanduser("~/.lab_intune_token.json"))
 TENANT_FILE = os.path.expanduser("~/.lab_intune_tenant")
