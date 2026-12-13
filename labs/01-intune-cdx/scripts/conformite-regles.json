@@ -1,0 +1,26 @@
+{
+  "Rules": [
+    {
+      "SettingName": "EspaceLibreGo",
+      "Operator": "GreaterEquals",
+      "DataType": "Int64",
+      "Operand": "10",
+      "MoreInfoUrl": "https://support.microsoft.com/windows",
+      "RemediationStrings": [
+        { "Language": "en_US", "Title": "Not enough free disk space.", "Description": "Free at least 10 GB on the system drive." },
+        { "Language": "fr_FR", "Title": "Espace disque insuffisant.", "Description": "Libérez au moins 10 Go sur le disque système." }
+      ]
+    },
+    {
+      "SettingName": "WindowsUpdateActif",
+      "Operator": "IsEquals",
+      "DataType": "Boolean",
+      "Operand": true,
+      "MoreInfoUrl": "https://support.microsoft.com/windows",
+      "RemediationStrings": [
+        { "Language": "en_US", "Title": "Windows Update is disabled.", "Description": "Enable the Windows Update service." },
+        { "Language": "fr_FR", "Title": "Windows Update est désactivé.", "Description": "Réactivez le service Windows Update." }
+      ]
+    }
+  ]
+}

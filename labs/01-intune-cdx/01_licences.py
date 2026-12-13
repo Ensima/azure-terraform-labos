@@ -7,7 +7,7 @@ ATTENDU = [
     ("Defender for Business", "MDE_SMB"), ("Windows Business", "WINBIZ"),
     ("Microsoft 365 Apps for business", "OFFICE_BUSINESS"),
     ("Windows Enterprise E3 (Remediations)", "WIN10_PRO_ENT_SUB"),
-    ("Windows Autopatch", "WINDOWS_AUTOPATCH"), ("Intune Suite", "INTUNE_SUITE"),
+    ("Autopatch (MAJ feature, qualité, pilotes)", "WINDOWSUPDATEFORBUSINESS_DEPLOYMENTSERVICE"), ("Intune Suite", "INTUNE_SUITE"),
 ]
 check_tenant()
 skus = call("GET", "/subscribedSkus")["value"]
